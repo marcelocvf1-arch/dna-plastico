@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DNA do Plástico</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
+:root{--g:#00ff88;--gd:rgba(0,255,136,.1);--bg:#020b05;--w:#f2faf5;--c:rgba(255,255,255,.5)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--w);font-family:'Inter',sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 70% 55% at 80% 10%,rgba(0,255,136,.09),transparent 65%),
+             radial-gradient(ellipse 50% 65% at 5% 90%,rgba(0,255,136,.06),transparent 65%)}
+
+/* NAV */
+nav{position:relative;z-index:1;padding:20px 48px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(0,255,136,.1)}
+.logo{font-family:'JetBrains Mono',monospace;font-size:18px;color:var(--g);letter-spacing:.08em}
+.logo span{color:var(--w)}
+.live{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--c);font-family:'JetBrains Mono',monospace}
+.dot-live{width:7px;height:7px;border-radius:50%;background:var(--g);box-shadow:0 0 7px var(--g);animation:bl 1.6s ease-in-out infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* GRID */
+main{position:relative;z-index:1;max-width:1080px;margin:0 auto;
+  padding:56px 48px;display:grid;grid-template-columns:1fr 400px;gap:56px;align-items:start}
+
+/* LEFT */
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;
+  color:var(--g);text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:'';width:24px;height:1px;background:var(--g)}
+h1{font-size:clamp(36px,4.2vw,56px);font-weight:900;line-height:1.03;letter-spacing:-.03em;margin-bottom:18px}
+h1 em{font-style:normal;color:var(--g)}
+.sub{font-size:15px;color:var(--c);line-height:1.65;max-width:400px;margin-bottom:36px}
+
+/* ALERTA HTTPS */
+.alert-https{
+  background:rgba(255,180,0,.08);border:1.5px solid rgba(255,180,0,.35);
+  border-radius:14px;padding:18px 20px;margin-bottom:32px;
+}
+.alert-https h3{font-size:14px;font-weight:700;color:#ffcc00;margin-bottom:8px}
+.alert-https p{font-size:13px;color:rgba(255,255,255,.55);line-height:1.55}
+.alert-https code{background:rgba(255,180,0,.15);border-radius:4px;padding:2px 6px;
+  font-family:'JetBrains Mono',monospace;font-size:12px;color:#ffdd66}
+
+/* STEPS */
+.steps{display:flex;flex-direction:column;gap:0;margin-bottom:36px}
+.step{display:flex;gap:18px;align-items:flex-start;padding:14px 0;position:relative}
+.step:not(:last-child)::after{content:'';position:absolute;left:18px;top:48px;
+  width:1px;height:calc(100% - 14px);background:linear-gradient(to bottom,rgba(0,255,136,.35),transparent)}
+.sn{width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(0,255,136,.4);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--g)}
+.st{font-size:15px;font-weight:700;margin-bottom:3px}
+.sd{font-size:13px;color:var(--c);line-height:1.45}
+
+/* CTA */
+.ctas{display:flex;gap:10px;flex-wrap:wrap}
+.btn-p{padding:13px 26px;background:var(--g);border:none;border-radius:10px;
+  color:#020b05;font-size:15px;font-weight:800;cursor:pointer;text-decoration:none;
+  display:inline-block;box-shadow:0 6px 24px rgba(0,255,136,.28);transition:transform .2s}
+.btn-p:hover{transform:translateY(-2px)}
+.btn-s{padding:13px 26px;background:transparent;border:1.5px solid rgba(255,255,255,.18);
+  border-radius:10px;color:var(--w);font-size:15px;cursor:pointer;text-decoration:none;display:inline-block}
+
+/* QR PANEL */
+.qr-panel{position:sticky;top:28px;background:rgba(3,14,7,.7);
+  border:1px solid rgba(0,255,136,.18);border-radius:22px;padding:30px 24px;
+  display:flex;flex-direction:column;align-items:center;gap:20px;backdrop-filter:blur(14px)}
+.qr-lbl{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.18em;color:var(--c);text-transform:uppercase}
+.qr-frame{background:#f0faf3;border-radius:16px;padding:12px;position:relative;
+  box-shadow:0 0 40px rgba(0,255,136,.15),0 0 0 1px rgba(0,255,136,.1)}
+.qr-frame img{display:block;width:200px;height:200px;border-radius:6px}
+.qr-scan{position:absolute;left:12px;right:12px;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(0,255,136,.9),transparent);
+  animation:qs 2.4s ease-in-out infinite;border-radius:1px}
+@keyframes qs{0%{top:12px;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:calc(100% - 12px);opacity:0}}
+.qr-url strong{display:block;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--g);margin-bottom:3px;text-align:center}
+.qr-url span{font-size:12px;color:var(--c);text-align:center;display:block}
+
+/* HTTPS BOX */
+.https-box{width:100%;background:rgba(255,180,0,.06);border:1px solid rgba(255,180,0,.25);
+  border-radius:12px;padding:16px}
+.https-box h4{font-size:12px;font-weight:700;color:#ffcc00;margin-bottom:8px;
+  font-family:'JetBrains Mono',monospace;letter-spacing:.08em}
+.https-box ol{padding-left:16px;display:flex;flex-direction:column;gap:6px}
+.https-box li{font-size:12px;color:var(--c);line-height:1.45}
+.https-box li strong{color:var(--w)}
+.https-box a{color:#ffcc00;text-decoration:none}
+.https-box code{background:rgba(255,180,0,.15);border-radius:3px;padding:1px 5px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;color:#ffdd66}
+
+/* compare */
+.cmp{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cc{padding:11px;border-radius:10px;border:1px solid;text-align:center}
+.cc.ok{border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.05)}
+.cc.warn{border-color:rgba(255,204,0,.3);background:rgba(255,204,0,.05)}
+.cc-i{font-size:18px;margin-bottom:3px}
+.cc-n{font-size:11px;font-weight:700}.cc.ok .cc-n{color:var(--g)}.cc.warn .cc-n{color:#ffcc00}
+.cc-d{font-size:10px;color:var(--c);margin-top:2px;line-height:1.3}
+
+/* STATS */
+.stats{position:relative;z-index:1;max-width:1080px;margin:0 auto;
+  padding:0 48px 56px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.sc{padding:24px 20px;background:rgba(0,255,136,.05);border:1px solid rgba(0,255,136,.1);
+  border-radius:14px;text-align:center}
+.sn2{font-size:36px;font-weight:900;color:var(--g);line-height:1;margin-bottom:5px}
+.sn2 sub{font-size:16px;font-weight:500}
+.sl{font-size:12px;color:var(--c);line-height:1.4}
+
+footer{position:relative;z-index:1;padding:18px 48px;border-top:1px solid rgba(0,255,136,.07);
+  display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;
+  font-size:11px;color:rgba(255,255,255,.22)}
+
+@media(max-width:800px){
+  nav,footer{padding:16px 20px}
+  main{grid-template-columns:1fr;padding:32px 20px;gap:36px}
+  .stats{grid-template-columns:repeat(2,1fr);padding:0 20px 36px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">DNA<span>plástico</span></div>
+  <div class="live"><div class="dot-live"></div>WebAR · Sem App</div>
+</nav>
+
+<main>
+  <div>
+    <div class="eyebrow">Realidade aumentada para descarte consciente</div>
+    <h1>Cada embalagem<br>conta sua<br><em>história</em></h1>
+    <p class="sub">Escaneie o QR Code, aponte para a embalagem plástica flexível e veja o descarte correto passo a passo em RA — direto no navegador do celular.</p>
+
+    <!-- ALERTA HTTPS -->
+    <div class="alert-https">
+      <h3>⚠️ Por que a câmera às vezes não funciona?</h3>
+      <p>Navegadores móveis (Chrome, Safari) <strong>bloqueiam a câmera em HTTP</strong>.<br>
+         A câmera AR só funciona com <code>HTTPS</code> — ou em <code>localhost</code> no PC.<br><br>
+         <strong>Solução gratuita:</strong> publique no GitHub Pages (HTTPS automático) ou use <code>ngrok</code> para criar um túnel HTTPS no seu computador. Veja o guia ao lado. →</p>
+    </div>
+
+    <div class="steps">
+      <div class="step"><div class="sn">1</div><div><div class="st">Escaneie o QR Code</div><div class="sd">Aponte a câmera do celular para o QR ao lado.</div></div></div>
+      <div class="step"><div class="sn">2</div><div><div class="st">Permita o acesso à câmera</div><div class="sd">O navegador pede permissão — aceite. Se negar, vá em Configurações → Safari/Chrome → Câmera.</div></div></div>
+      <div class="step"><div class="sn">3</div><div><div class="st">Modelo 3D aparece na câmera</div><div class="sd">A embalagem digital flutua na tela. Toque para girá-la 360°.</div></div></div>
+      <div class="step"><div class="sn">4</div><div><div class="st">Siga as 4 fases interativas</div><div class="sd">Identificar → Esvaziar → Descartar → Transformação em produto novo.</div></div></div>
+    </div>
+
+    <div class="ctas">
+      <a href="ar.html" class="btn-p" target="_blank">📱 Abrir Experiência AR</a>
+      <a href="ar.html" class="btn-s">Ver agora →</a>
+    </div>
+  </div>
+
+  <!-- QR PANEL -->
+  <div class="qr-panel">
+    <div class="qr-lbl">📱 Escaneie com o celular</div>
+    <div class="qr-frame">
+      <img src="data:image/png;base64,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" alt="QR Code DNA do Plástico"/>
+      <div class="qr-scan"></div>
+    </div>
+    <div class="qr-url">
+      <strong>localhost:8080/ar.html</strong>
+      <span>Substitua pelo IP real ou use HTTPS</span>
+    </div>
+
+    <div class="https-box">
+      <h4>▶ ATIVAR CÂMERA NO CELULAR</h4>
+      <ol>
+        <li><strong>Opção A — GitHub Pages (recomendado):</strong><br>
+          Suba os 2 arquivos em <a href="https://github.com" target="_blank">github.com</a> → Settings → Pages → Branch main.<br>
+          URL gerada: <code>seuuser.github.io/repo/ar.html</code> ✅ HTTPS</li>
+        <li><strong>Opção B — ngrok (PC local):</strong><br>
+          <code>python3 -m http.server 8080</code><br>
+          <code>ngrok http 8080</code><br>
+          Use a URL <code>https://xxxx.ngrok.io/ar.html</code></li>
+        <li><strong>Opção C — sem câmera:</strong><br>
+          Toque em "Simular sem câmera" na tela inicial para ver a experiência completa.</li>
+      </ol>
+    </div>
+
+    <div class="cmp">
+      <div class="cc ok"><div class="cc-i">✅</div><div class="cc-n">PE / PP</div><div class="cc-d">Coleta seletiva — reciclagem mecânica</div></div>
+      <div class="cc warn"><div class="cc-i">⚠️</div><div class="cc-n">Multicamada</div><div class="cc-d">PET+AL — lixo comum ou ecoponto</div></div>
+    </div>
+  </div>
+</main>
+
+<div class="stats">
+  <div class="sc"><div class="sn2">4</div><div class="sl">Fases interativas na jornada</div></div>
+  <div class="sc"><div class="sn2">0</div><div class="sl">Apps para baixar — só navegador</div></div>
+  <div class="sc"><div class="sn2">500<sub>anos</sub></div><div class="sl">Evitados no ambiente ao reciclar</div></div>
+  <div class="sc"><div class="sn2">3</div><div class="sl">Produtos novos que a embalagem vira</div></div>
+</div>
+
+<footer>
+  <span>DNA do Plástico · RA para Descarte Consciente</span>
+  <span>PE(02) · PP(05) · PET+AL → Ecoponto</span>
+</footer>
+</body>
+</html>

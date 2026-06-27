@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>DNA do Plástico — AR</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Segoe UI',system-ui,sans-serif;touch-action:manipulation}
+
+/* CÂMERA */
+#cam{position:fixed;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:none}
+
+/* FUNDO SIMULADO */
+#bg{position:fixed;inset:0;z-index:1;
+  background:linear-gradient(160deg,#071a0d 0%,#040e06 100%);display:none}
+#bg::before{content:'';position:absolute;inset:0;
+  background-image:linear-gradient(rgba(0,255,136,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,255,136,.06) 1px,transparent 1px);
+  background-size:38px 38px;animation:gd 5s linear infinite}
+@keyframes gd{to{background-position:38px 38px}}
+
+/* TELA INICIAL */
+#intro{position:fixed;inset:0;z-index:200;
+  background:linear-gradient(160deg,#030f06,#020a04);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:32px 24px;text-align:center;gap:14px}
+#intro.gone{display:none}
+.big-icon{font-size:64px;animation:bob 2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+#intro h1{font-size:28px;font-weight:800;color:#fff;line-height:1.1}
+#intro h1 em{color:#00ff88;font-style:normal}
+#intro p{font-size:14px;color:rgba(255,255,255,.55);line-height:1.55;max-width:280px}
+
+.b-green{width:100%;padding:15px;background:#00ff88;border:none;border-radius:12px;
+  color:#020b05;font-size:15px;font-weight:800;cursor:pointer;
+  box-shadow:0 6px 24px rgba(0,255,136,.3);transition:transform .15s}
+.b-green:active{transform:scale(.97)}
+.b-outline{width:100%;padding:13px;background:transparent;
+  border:1.5px solid rgba(0,255,136,.4);border-radius:12px;
+  color:#00ff88;font-size:14px;cursor:pointer}
+.b-ghost{width:100%;padding:11px;background:transparent;
+  border:1px solid rgba(255,255,255,.15);border-radius:10px;
+  color:rgba(255,255,255,.45);font-size:13px;cursor:pointer}
+
+/* ERRO CÂMERA */
+#cam-err{display:none;background:rgba(255,80,60,.12);border:1px solid rgba(255,80,60,.4);
+  border-radius:10px;padding:12px 14px;font-size:12px;color:#ff9080;
+  line-height:1.5;text-align:left;max-width:280px;width:100%}
+
+/* AR OVERLAY */
+#ov{position:fixed;inset:0;z-index:10;pointer-events:none}
+.cn{position:absolute;width:46px;height:46px;border-color:#00ff88;border-style:solid;opacity:.8}
+.tl{top:15%;left:7%;border-width:3px 0 0 3px}
+.tr{top:15%;right:7%;border-width:3px 3px 0 0}
+.bl{bottom:28%;left:7%;border-width:0 0 3px 3px}
+.br{bottom:28%;right:7%;border-width:0 3px 3px 0}
+#beam{position:absolute;left:7%;right:7%;height:2px;
+  background:linear-gradient(90deg,transparent,#00ff88,transparent);
+  box-shadow:0 0 14px #00ff88;animation:bm 2.8s ease-in-out infinite;opacity:0}
+@keyframes bm{0%{top:15%;opacity:0}8%{opacity:1}92%{opacity:1}100%{top:72%;opacity:0}}
+
+/* MODELO */
+#stage{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);
+  z-index:20;width:210px;height:280px;cursor:pointer;pointer-events:auto;
+  filter:drop-shadow(0 18px 45px rgba(0,255,136,.4))}
+#mdl{width:100%;height:100%;animation:fl 4s ease-in-out infinite;transform-origin:center}
+@keyframes fl{0%,100%{transform:rotateY(-7deg) rotateX(3deg) translateY(0)}
+  50%{transform:rotateY(7deg) rotateX(-2deg) translateY(-15px)}}
+#mdl.spin{animation:sp .85s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes sp{0%{transform:rotateY(0) scale(1)}45%{transform:rotateY(180deg) scale(1.1)}100%{transform:rotateY(360deg) scale(1)}}
+#shadow{position:fixed;z-index:19;width:90px;height:14px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(0,255,136,.3),transparent 70%);
+  top:calc(40% + 100px);left:50%;transform:translateX(-50%);
+  animation:sh 4s ease-in-out infinite}
+@keyframes sh{0%,100%{transform:translateX(-50%) scaleX(1);opacity:.5}
+  50%{transform:translateX(-50%) scaleX(.7);opacity:.25}}
+
+/* TAGS */
+.tag{position:fixed;z-index:25;background:rgba(3,12,6,.88);border:1px solid #00ff88;
+  border-radius:9px;padding:7px 12px;font-size:12px;font-weight:600;color:#00ff88;
+  white-space:nowrap;backdrop-filter:blur(10px);pointer-events:auto;
+  animation:tp 2.5s ease-in-out infinite;display:none}
+.tag.warn{color:#ffcc00;border-color:#ffcc00}
+@keyframes tp{0%,100%{opacity:1}50%{opacity:.6}}
+.tag .dot{display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:currentColor;margin-right:6px;vertical-align:middle;box-shadow:0 0 5px currentColor}
+
+/* HUD */
+#hud{position:fixed;bottom:0;left:0;right:0;z-index:30;
+  background:linear-gradient(to top,rgba(2,10,5,.97) 65%,transparent);
+  padding:14px 20px 30px;pointer-events:auto}
+#ph-eye{font-size:10px;letter-spacing:.2em;color:#00ff88;text-transform:uppercase;
+  font-family:'Courier New',monospace;margin-bottom:3px}
+#ph-title{font-size:20px;font-weight:800;color:#fff;margin-bottom:6px;line-height:1.15}
+#ph-desc{font-size:13px;color:rgba(255,255,255,.6);line-height:1.55;margin-bottom:12px;min-height:40px}
+#prog{height:3px;background:rgba(255,255,255,.08);border-radius:2px;margin-bottom:12px;overflow:hidden}
+#prog-f{height:100%;background:linear-gradient(90deg,#00ff88,#00ccaa);
+  border-radius:2px;box-shadow:0 0 8px #00ff88;transition:width .5s ease}
+#btn-n{width:100%;padding:14px;background:transparent;border:1.5px solid #00ff88;
+  border-radius:12px;color:#00ff88;font-size:15px;font-weight:700;cursor:pointer;
+  position:relative;overflow:hidden}
+#btn-n::before{content:'';position:absolute;inset:0;background:#00ff88;
+  transform:translateX(-101%);transition:transform .28s;z-index:0}
+#btn-n:active::before{transform:translateX(0)}
+#btn-n:active{color:#020b05}
+#btn-n span{position:relative;z-index:1}
+
+/* TOPBAR */
+#top{position:fixed;top:0;left:0;right:0;z-index:30;
+  display:flex;align-items:center;justify-content:space-between;padding:13px 16px;
+  background:linear-gradient(to bottom,rgba(2,10,5,.9) 60%,transparent);pointer-events:none}
+#logo{font-family:'Courier New',monospace;font-size:14px;color:#00ff88;letter-spacing:.1em}
+#logo span{color:#fff}
+#badge{font-size:11px;font-weight:700;padding:5px 11px;border-radius:20px;
+  border:1.5px solid #00ff88;color:#00ff88;background:rgba(0,255,136,.1);
+  pointer-events:auto;cursor:pointer}
+#badge.warn{color:#ffcc00;border-color:#ffcc00;background:rgba(255,204,0,.1)}
+
+/* PARTICLES */
+.pt{position:fixed;z-index:50;pointer-events:none;border-radius:50%;
+  animation:pf var(--d,.8s) ease-out forwards}
+@keyframes pf{0%{transform:translate(0,0) scale(1);opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}}
+
+/* RINGS */
+#rings{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);
+  z-index:45;pointer-events:none;display:none}
+.ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  border-radius:50%;border:2px solid #00ff88;animation:re 1.3s ease-out forwards}
+@keyframes re{0%{width:0;height:0;opacity:.9}100%{width:340px;height:340px;opacity:0}}
+.ring:nth-child(2){animation-delay:.2s}.ring:nth-child(3){animation-delay:.4s}
+
+/* PRODUCTS */
+#prods{position:fixed;top:15%;left:0;right:0;z-index:40;
+  display:none;flex-direction:column;align-items:center;gap:10px;padding:0 16px}
+#prods.show{display:flex}
+.pr{font-size:14px;font-weight:700;color:#fff}
+.prow{display:flex;gap:10px;width:100%;justify-content:center}
+.pc{flex:1;max-width:105px;background:rgba(3,14,7,.9);border:1.5px solid rgba(0,255,136,.3);
+  border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;pointer-events:auto;
+  animation:cp .5s cubic-bezier(.34,1.56,.64,1) both}
+.pc:nth-child(1){animation-delay:.1s}.pc:nth-child(2){animation-delay:.22s}.pc:nth-child(3){animation-delay:.34s}
+@keyframes cp{0%{transform:scale(0) translateY(30px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+.pc:active{border-color:#00ff88;transform:scale(1.04)}
+.pi{font-size:32px;margin-bottom:4px}.pn{font-size:11px;font-weight:700;color:#00ff88}.ps{font-size:10px;color:rgba(255,255,255,.35);margin-top:2px}
+
+/* FINAL */
+#final{position:fixed;inset:0;z-index:90;background:linear-gradient(160deg,#030f06,#021408);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:32px 24px;text-align:center;gap:12px}
+#final.show{display:flex}
+.trph{font-size:76px;animation:tp2 .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes tp2{0%{transform:scale(0) rotate(-18deg)}100%{transform:scale(1) rotate(0)}}
+#final h2{font-size:26px;font-weight:800;color:#00ff88}
+#final p{font-size:14px;color:rgba(255,255,255,.55);line-height:1.6;max-width:270px}
+.sf{display:flex;gap:24px;margin:4px 0}
+.sfi{text-align:center}.sfn{font-size:28px;font-weight:900;color:#fff}
+.sfn em{font-size:13px;color:#00ff88;font-style:normal}
+.sfl{font-size:10px;color:rgba(255,255,255,.3);letter-spacing:.07em;margin-top:1px}
+#btn-re{padding:13px 30px;background:transparent;border:1.5px solid #00ff88;
+  border-radius:12px;color:#00ff88;font-size:15px;font-weight:700;cursor:pointer;margin-top:4px}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="big-icon">📦</div>
+  <h1>DNA do<br><em>Plástico</em></h1>
+  <p>Realidade Aumentada para descarte consciente — direto no navegador, sem app.</p>
+  <button class="b-green" id="btn-rear" onclick="startCam('environment')">📷 Câmera traseira (AR real)</button>
+  <button class="b-outline" onclick="startCam('user')">🤳 Câmera frontal</button>
+  <button class="b-ghost" onclick="startSim()">🖥 Simular sem câmera</button>
+  <div id="cam-err"></div>
+  <p style="font-size:11px;color:rgba(255,255,255,.28);line-height:1.5">
+    ⚠️ Câmera AR exige HTTPS.<br>
+    Se falhar, use "Simular sem câmera".
+  </p>
+</div>
+
+<!-- VÍDEO CÂMERA -->
+<video id="cam" autoplay playsinline muted></video>
+
+<!-- FUNDO SIMULADO -->
+<div id="bg"></div>
+
+<!-- OVERLAY CANTOS + BEAM -->
+<div id="ov">
+  <div class="cn tl"></div><div class="cn tr"></div>
+  <div class="cn bl"></div><div class="cn br"></div>
+  <div id="beam"></div>
+</div>
+
+<!-- TAGS AR -->
+<div id="t-mat"  class="tag" style="top:27%;left:4%">  <span class="dot"></span><span id="tm">PE/PP · Simples</span></div>
+<div id="t-act"  class="tag" style="top:39%;right:4%"> <span class="dot"></span>Esvaziar conteúdo</div>
+<div id="t-fold" class="tag" style="top:52%;left:4%">  <span class="dot"></span>↓ Comprimir</div>
+<div id="t-bin"  class="tag" style="top:39%;left:4%">  <span class="dot"></span>♻ Lixeira vermelha</div>
+
+<!-- MODELO SVG 3D -->
+<div id="stage" onclick="tapModel()">
+<svg id="mdl" viewBox="0 0 210 280" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="rgba(0,255,136,.07)"/>
+      <stop offset="100%" stop-color="rgba(0,255,136,.12)"/>
+    </linearGradient>
+    <filter id="gw"><feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <!-- sombra -->
+  <ellipse cx="105" cy="272" rx="50" ry="6" fill="rgba(0,255,136,.1)"/>
+  <!-- corpo -->
+  <path d="M34 84 Q24 164 20 224 Q16 264 105 272 Q194 264 190 224 Q186 164 176 84 Z"
+    fill="url(#gb)" stroke="rgba(0,255,136,.55)" stroke-width="1.5"/>
+  <!-- face brilhante -->
+  <path d="M40 92 Q32 168 30 220 Q28 258 105 264 Q182 258 180 220 Q178 168 170 92 Z"
+    fill="rgba(0,255,136,.04)"/>
+  <!-- reflexos -->
+  <path d="M52 104 Q48 174 52 222" stroke="rgba(255,255,255,.13)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M72 98 Q68 166 72 216" stroke="rgba(255,255,255,.05)" stroke-width="4" stroke-linecap="round"/>
+  <!-- costuras -->
+  <line x1="34" y1="86" x2="176" y2="86" stroke="rgba(0,255,136,.4)" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <line x1="22" y1="250" x2="188" y2="250" stroke="rgba(0,255,136,.22)" stroke-width="1" stroke-dasharray="4,3"/>
+  <!-- vincos -->
+  <path d="M32 130 Q105 124 178 130" stroke="rgba(0,255,136,.11)" stroke-width="1" fill="none"/>
+  <path d="M26 180 Q105 174 184 180" stroke="rgba(0,255,136,.09)" stroke-width="1" fill="none"/>
+  <!-- alças -->
+  <path d="M62 86 L68 44 Q70 30 80 26 L105 22 L130 26 Q140 30 142 44 L148 86"
+    fill="none" stroke="rgba(0,255,136,.65)" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="80"  cy="50" rx="11" ry="7" fill="none" stroke="rgba(0,255,136,.4)" stroke-width="1.5"/>
+  <ellipse cx="130" cy="50" rx="11" ry="7" fill="none" stroke="rgba(0,255,136,.4)" stroke-width="1.5"/>
+  <!-- ícone central -->
+  <text id="ci" x="105" y="182" text-anchor="middle" font-size="46"
+    fill="rgba(0,255,136,.28)" filter="url(#gw)">♻</text>
+  <!-- código resina -->
+  <rect x="86" y="233" width="38" height="18" rx="4"
+    fill="rgba(0,255,136,.08)" stroke="rgba(0,255,136,.35)" stroke-width="1"/>
+  <text id="resin" x="105" y="246" text-anchor="middle" font-size="8.5"
+    font-weight="700" fill="rgba(0,255,136,.75)" font-family="Courier New,monospace">PE/PP</text>
+</svg>
+</div>
+<div id="shadow"></div>
+
+<!-- RINGS -->
+<div id="rings"><div class="ring"></div><div class="ring"></div><div class="ring"></div></div>
+
+<!-- PRODUCT CARDS -->
+<div id="prods">
+  <div class="pr">Sua embalagem virou:</div>
+  <div class="prow">
+    <div class="pc" onclick="pick('🪑','Banco de praça!')"><div class="pi">🪑</div><div class="pn">Banco</div><div class="ps">Praça/escola</div></div>
+    <div class="pc" onclick="pick('🧹','Vassoura reciclada!')"><div class="pi">🧹</div><div class="pn">Vassoura</div><div class="ps">Cerdas recicl.</div></div>
+    <div class="pc" onclick="pick('🔩','Tubo de drenagem!')"><div class="pi">🔩</div><div class="pn">Tubo</div><div class="ps">Drenagem</div></div>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div id="top">
+  <div id="logo">DNA<span>plástico</span></div>
+  <div id="badge" onclick="toggleType()">PE/PP · Reciclável</div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="ph-eye">FASE 1 DE 4</div>
+  <div id="ph-title">Identifique o Plástico</div>
+  <div id="ph-desc">Verifique o código no fundo: PE ou PP = reciclável. Toque no badge para ver embalagem multicamada.</div>
+  <div id="prog"><div id="prog-f" style="width:25%"></div></div>
+  <button id="btn-n" onclick="next()"><span id="btxt">▶ Próximo passo</span></button>
+</div>
+
+<!-- FINAL -->
+<div id="final">
+  <div class="trph">🏆</div>
+  <h2>Descarte Correto!</h2>
+  <p>Você completou as 4 fases. Cada embalagem reciclada evita poluição e vira produto novo.</p>
+  <div class="sf">
+    <div class="sfi"><div class="sfn">500<em>anos</em></div><div class="sfl">EVITADOS NA NATUREZA</div></div>
+    <div class="sfi"><div class="sfn">3<em>kg</em></div><div class="sfl">CO₂ ECONOMIZADO</div></div>
+  </div>
+  <button id="btn-re" onclick="restart()">↺ Reiniciar</button>
+</div>
+
+<script>
+let phase=0, plastic='simple', stream=null;
+
+const PH=[
+  {eye:'FASE 1 DE 4',title:'Identifique o Plástico',prog:'25%',
+   desc:'Verifique o código no fundo: PE ou PP = reciclável pela coleta seletiva. Toque no badge para ver embalagem multicamada.',
+   btn:'▶ Próximo passo',icon:'🔍',resin:'PE/PP',tags:{mat:1,act:0,fold:0,bin:0}},
+  {eye:'FASE 2 DE 4',title:'Esvazie e Higienize',prog:'50%',
+   desc:'Retire todo o conteúdo. Enxague rapidamente — resíduos contaminam o lote e impedem a reciclagem.',
+   btn:'💧 Higienizado!',icon:'💧',resin:'PE/PP',tags:{mat:1,act:1,fold:1,bin:0}},
+  {eye:'FASE 3 DE 4',title:'Comprima e Descarte',prog:'75%',
+   desc:'Esvazie o ar, dobre e amasse. Reduz até 80% do volume. Lixeira VERMELHA ou ponto de coleta seletiva.',
+   btn:'🗑 Descartar!',icon:'♻',resin:'→↓',tags:{mat:0,act:0,fold:1,bin:1}},
+  {eye:'FASE 4 DE 4',title:'Transformação 3D',prog:'100%',
+   desc:'Sua embalagem vira produto novo! Toque nos cards abaixo.',
+   btn:'✅ Concluir',icon:'✨',resin:'NOVO',tags:{mat:0,act:0,fold:0,bin:0}}
+];
+
+/* ── CÂMERA ── */
+async function startCam(facing){
+  const errEl=document.getElementById('cam-err');
+  errEl.style.display='none';
+
+  // Tenta câmera traseira exata → relaxada → qualquer
+  const tries=[
+    facing==='environment'
+      ? {video:{facingMode:{exact:'environment'},width:{ideal:1920},height:{ideal:1080}}}
+      : {video:{facingMode:'user'}},
+    {video:{facingMode:facing}},
+    {video:true}
+  ];
+
+  for(const c of tries){
+    try{
+      const s=await navigator.mediaDevices.getUserMedia(c);
+      stream=s;
+      const v=document.getElementById('cam');
+      v.srcObject=s; v.style.display='block';
+      // espelha câmera frontal
+      v.style.transform=facing==='user'?'scaleX(-1)':'scaleX(1)';
+      begin(); return;
+    }catch(e){}
+  }
+
+  // Falhou — mostra mensagem clara
+  errEl.style.display='block';
+  errEl.innerHTML=`<strong>📵 Câmera bloqueada</strong><br><br>
+O navegador recusou o acesso. Motivos comuns:<br>
+• A página precisa de <strong>HTTPS</strong> (não HTTP)<br>
+• Permissão de câmera negada — verifique nas configurações do celular<br><br>
+<strong>Solução rápida:</strong> clique em "Simular sem câmera" para ver a experiência completa sem câmera.`;
+}
+
+/* ── SIMULAÇÃO ── */
+function startSim(){
+  document.getElementById('bg').style.display='block';
+  begin();
+}
+
+function begin(){
+  document.getElementById('intro').classList.add('gone');
+  applyPhase(0);
+}
+
+/* ── FASES ── */
+function applyPhase(i){
+  const p=PH[i];
+  document.getElementById('ph-eye').textContent=p.eye;
+  document.getElementById('ph-title').textContent=p.title;
+  document.getElementById('ph-desc').textContent=p.desc;
+  document.getElementById('prog-f').style.width=p.prog;
+  document.getElementById('btxt').textContent=p.btn;
+  document.getElementById('ci').textContent=p.icon;
+  document.getElementById('resin').textContent=p.resin;
+  ['mat','act','fold','bin'].forEach(k=>{
+    document.getElementById('t-'+k).style.display=p.tags[k]?'block':'none';
+  });
+  if(i===3) doTransform();
+  else document.getElementById('prods').classList.remove('show');
+}
+
+function next(){
+  if(phase===3){showFinal();return;}
+  burst(innerWidth/2,innerHeight*.65,10,'#00ff88');
+  applyPhase(++phase);
+}
+
+/* ── MODELO ── */
+function tapModel(){
+  const m=document.getElementById('mdl');
+  m.classList.remove('spin'); void m.offsetWidth; m.classList.add('spin');
+  burst(innerWidth/2,innerHeight*.4,8,'#00ff88');
+  setTimeout(()=>m.classList.remove('spin'),1000);
+}
+
+/* ── TOGGLE TIPO ── */
+function toggleType(){
+  if(phase!==0)return;
+  plastic=plastic==='simple'?'multi':'simple';
+  const badge=document.getElementById('badge');
+  const tagMat=document.getElementById('t-mat');
+  const tm=document.getElementById('tm');
+  const resin=document.getElementById('resin');
+  const desc=document.getElementById('ph-desc');
+  if(plastic==='multi'){
+    badge.textContent='Multicamada ⚠️'; badge.className='warn';
+    tagMat.className='tag warn'; tm.textContent='PET+AL · Multicamada';
+    resin.textContent='PET+AL'; resin.style.fill='rgba(255,204,0,.8)';
+    desc.textContent='⚠️ Brilhante ao rasgar = alumínio metalizado. NÃO vai para coleta seletiva — descarte no lixo comum ou ecoponto. Toque novamente para voltar.';
+  }else{
+    badge.textContent='PE/PP · Reciclável'; badge.className='';
+    tagMat.className='tag'; tm.textContent='PE/PP · Simples';
+    resin.textContent='PE/PP'; resin.style.fill='rgba(0,255,136,.75)';
+    desc.textContent=PH[0].desc;
+  }
+}
+
+/* ── TRANSFORM ── */
+function doTransform(){
+  const r=document.getElementById('rings'); r.style.display='block';
+  burst(innerWidth/2,innerHeight*.4,20,'#00ff88');
+  setTimeout(()=>burst(innerWidth/2,innerHeight*.4,12,'#ffcc00'),300);
+  setTimeout(()=>{r.style.display='none'; document.getElementById('prods').classList.add('show');},1400);
+}
+
+function pick(icon,label){
+  document.getElementById('ph-desc').textContent=icon+' '+label+' Economia circular em ação!';
+  burst(innerWidth/2,innerHeight*.5,16,'#ffcc00');
+}
+
+/* ── FINAL ── */
+function showFinal(){
+  document.getElementById('prods').classList.remove('show');
+  const hud=document.getElementById('hud');
+  hud.style.opacity='0'; hud.style.pointerEvents='none';
+  setTimeout(()=>document.getElementById('final').classList.add('show'),200);
+}
+
+function restart(){
+  phase=0; plastic='simple';
+  document.getElementById('final').classList.remove('show');
+  const hud=document.getElementById('hud');
+  hud.style.opacity='1'; hud.style.pointerEvents='auto';
+  document.getElementById('badge').textContent='PE/PP · Reciclável';
+  document.getElementById('badge').className='';
+  document.getElementById('t-mat').className='tag';
+  document.getElementById('tm').textContent='PE/PP · Simples';
+  document.getElementById('resin').textContent='PE/PP';
+  document.getElementById('resin').style.fill='rgba(0,255,136,.75)';
+  applyPhase(0);
+}
+
+/* ── PARTÍCULAS ── */
+function burst(cx,cy,n,color){
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div'); p.className='pt';
+    const a=Math.random()*Math.PI*2, d=40+Math.random()*60;
+    p.style.cssText=`width:${3+Math.random()*4}px;height:${3+Math.random()*4}px;
+      background:${color};left:${cx+(Math.random()-.5)*30}px;top:${cy+(Math.random()-.5)*30}px;
+      --tx:${Math.cos(a)*d}px;--ty:${Math.sin(a)*d-50}px;--d:${.5+Math.random()*.5}s`;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),1100);
+  }
+}
+
+/* ── VERIFICA SUPORTE ── */
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  document.querySelectorAll('#btn-rear,.b-outline').forEach(b=>b.style.display='none');
+}
+</script>
+</body>
+</html>
